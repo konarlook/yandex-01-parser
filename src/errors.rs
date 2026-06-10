@@ -1,6 +1,7 @@
 use std::fmt::{Display, Formatter, Result as FmtResult};
+use std::io;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum ValidationFieldsError {
     EmptyRequired,
     UnknownField,
@@ -8,6 +9,7 @@ pub enum ValidationFieldsError {
     InvalidValue(std::num::ParseIntError),
     UnknownTxType,
     UnknownStatus,
+    KeyValueError,
 }
 
 impl Display for ValidationFieldsError {
@@ -31,6 +33,9 @@ impl Display for ValidationFieldsError {
             Self::UnknownStatus => {
                 write!(f, "transaction status is unknown")
             }
+            Self::KeyValueError => {
+                write!(f, "key value error")
+            }
         }
     }
 }
@@ -47,5 +52,38 @@ impl std::error::Error for ValidationFieldsError {
 impl From<std::num::ParseIntError> for ValidationFieldsError {
     fn from(source: std::num::ParseIntError) -> Self {
         Self::InvalidValue(source)
+    }
+}
+
+impl From<io::Error> for ValidationFieldsError {
+    fn from(_: io::Error) -> Self {
+        Self::KeyValueError
+    }
+}
+
+#[derive(Debug)]
+pub enum WriteError {
+    FileNotAllowed(io::Error),
+}
+
+impl Display for WriteError {
+    fn fmt(&self, f: &mut Formatter) -> FmtResult {
+        match self {
+            Self::FileNotAllowed(_) => write!(f, "file is not allowed"),
+        }
+    }
+}
+
+impl std::error::Error for WriteError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            WriteError::FileNotAllowed(source) => Some(source),
+        }
+    }
+}
+
+impl From<io::Error> for WriteError {
+    fn from(source: io::Error) -> Self {
+        Self::FileNotAllowed(source)
     }
 }
